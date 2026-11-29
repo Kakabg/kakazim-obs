@@ -158,6 +158,7 @@ function atualizarIndicadorSyncDoCard(card) {
   if (!Number.isFinite(carimbo) || carimbo <= 0) {
     indicador.dataset.estado = 'desconhecido';
     indicador.querySelector('.sync-texto').textContent = 'sem dados';
+    indicador.title = 'sem dados';
     return;
   }
 
@@ -166,8 +167,9 @@ function atualizarIndicadorSyncDoCard(card) {
   indicador.dataset.estado = estado;
 
   const seg = Math.max(0, Math.round(idadeMs / 1000));
-  indicador.querySelector('.sync-texto').textContent =
-    seg < 60 ? `atualizado há ${seg}s` : `atualizado há ${Math.floor(seg / 60)}min`;
+  const texto = seg < 60 ? `atualizado há ${seg}s` : `atualizado há ${Math.floor(seg / 60)}min`;
+  indicador.querySelector('.sync-texto').textContent = texto;
+  indicador.title = texto;
 }
 
 function atualizarIndicadoresSync() {
@@ -369,6 +371,13 @@ const ROTULOS_AUTOMACAO = {
 function atualizarChecklist(itens) {
   const lista = document.getElementById('lista-checklist');
   if (!lista) return;
+  // Engrenagem do topo fica vermelha se qualquer item estiver com problema.
+  const problema = (itens || []).some((item) => item.ok === false);
+  const engrenagem = document.getElementById('botao-engrenagem');
+  if (engrenagem) {
+    engrenagem.dataset.alerta = String(problema);
+    engrenagem.title = problema ? 'Tem algo fora do lugar - clique para ver' : 'Configurações';
+  }
   lista.innerHTML = '';
   for (const item of itens || []) {
     const chip = document.createElement('li');
@@ -737,3 +746,28 @@ document.getElementById('botao-atualizar-painel')?.addEventListener('click', asy
     botao.disabled = false;
   }
 });
+
+// Engrenagem do topo: abre/fecha a janelinha de Configurações (checklist,
+// automações, atualizar painel). Fecha no ✕, no Esc ou clicando fora.
+(function configurarEngrenagem() {
+  const botao = document.getElementById('botao-engrenagem');
+  const popup = document.getElementById('config-popup');
+  if (!botao || !popup) return;
+
+  const abrir = (aberto) => {
+    popup.hidden = !aberto;
+    botao.setAttribute('aria-expanded', String(aberto));
+  };
+
+  botao.addEventListener('click', (evento) => {
+    evento.stopPropagation();
+    abrir(popup.hidden);
+  });
+  document.getElementById('config-fechar')?.addEventListener('click', () => abrir(false));
+  document.addEventListener('click', (evento) => {
+    if (!popup.hidden && !popup.contains(evento.target)) abrir(false);
+  });
+  document.addEventListener('keydown', (evento) => {
+    if (evento.key === 'Escape') abrir(false);
+  });
+})();

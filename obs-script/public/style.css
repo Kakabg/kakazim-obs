@@ -34,14 +34,13 @@ body {
      absorve o resto. Coluna do meio é só a faixa fina da própria
      divisória. */
   grid-template-columns: var(--largura-chat, 50%) 10px 1fr;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr;
   /* Chat na esquerda (mais alto - ocupa as 2 linhas de baixo somadas) e
      Atividade recente + Automações empilhados na direita, uma embaixo da
      outra - a divisória fica entre as duas, também esticada nas 2 linhas. */
   grid-template-areas:
     "stats stats stats"
-    "chat divisoria feed"
-    "chat divisoria automacoes";
+    "chat divisoria feed";
   row-gap: 12px;
   /* 60% do gap original (12px) só entre as colunas (chat|divisória|feed) -
      row-gap continua 12px (não mexe no espaçamento vertical pras
@@ -103,57 +102,112 @@ body {
 
 .card--combo {
   display: flex;
+  align-items: center;
   background: var(--card-bg);
   border: 1px solid var(--border);
   border-radius: 10px;
   overflow: hidden;
 }
 
-.card-plataforma {
+/* Topo compacto: uma linha por plataforma (Kick em cima, Twitch embaixo). */
+.plataformas {
   flex: 1;
-  padding: 6px 8px;
-  border-left: 3px solid var(--linha);
-}
-
-.card-plataforma--kick { --linha: var(--kick); }
-.card-plataforma--twitch { --linha: var(--twitch); border-left-color: var(--linha); }
-
-.card-plataforma header {
+  min-width: 0;
   display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-bottom: 2px;
+  flex-direction: column;
 }
 
-/* --- Indicador de mute do Discord (antes do card da Kick) --- */
-
-.indicador-discord {
-  flex: 0 0 auto;
+.card-plataforma {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-right: 1px solid var(--border);
-}
-
-.indicador-discord .bolinha {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--texto-fraco);
-  flex-shrink: 0;
-}
-
-.indicador-discord .rotulo {
-  font-size: 0.8rem;
-  color: var(--texto-fraco);
+  padding: 3px 8px;
+  border-left: 3px solid var(--linha);
   white-space: nowrap;
 }
 
-.indicador-discord[data-mutado="true"] .bolinha { background: var(--vermelho); }
-.indicador-discord[data-mutado="true"] .rotulo { color: var(--texto); }
-.indicador-discord[data-mutado="false"] .bolinha { background: var(--verde); }
-.indicador-discord[data-mutado="false"] .rotulo { color: var(--texto); }
+.card-plataforma + .card-plataforma { border-top: 1px solid var(--border); }
+
+.card-plataforma--kick { --linha: var(--kick); }
+.card-plataforma--twitch { --linha: var(--twitch); }
+
+.numeros {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--texto-fraco);
+}
+
+.numeros b {
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Engrenagem (abre as Configurações) --- */
+
+.botao-engrenagem {
+  flex: 0 0 auto;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  background: transparent;
+  border: none;
+  border-left: 1px solid var(--border);
+  color: var(--texto-fraco);
+  cursor: pointer;
+}
+
+.botao-engrenagem:hover { color: var(--texto); }
+.botao-engrenagem[data-alerta="true"] {
+  color: var(--vermelho);
+  animation: pulsar 2s infinite;
+}
+
+/* --- Janelinha de Configurações (checklist, automações, atualizar) --- */
+
+.config-popup {
+  position: fixed;
+  top: 64px;
+  right: 12px;
+  z-index: 10;
+  width: min(360px, calc(100vw - 24px));
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.config-popup[hidden] { display: none; }
+
+.config-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.config-cabecalho h3 {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.config-fechar {
+  background: transparent;
+  border: none;
+  color: var(--texto-fraco);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.config-popup h4 {
+  margin: 10px 0 4px;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-fraco);
+}
 
 /* --- Indicador de sincronização por plataforma (no header de cada card) --- */
 
@@ -165,6 +219,8 @@ body {
   color: var(--texto-fraco);
   white-space: nowrap;
 }
+
+.sync-status .sync-texto { display: none; }
 
 .sync-status .sync-bolinha {
   width: 7px;
@@ -183,8 +239,7 @@ body {
 
 .card-plataforma h2 {
   margin: 0;
-  font-size: 0.9rem;
-  flex: 1;
+  font-size: 0.85rem;
 }
 
 /* Ícone de marca de verdade (Tabler Icons, mesma técnica de mask-image do
@@ -233,26 +288,6 @@ body {
 @keyframes pulsar {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.6; }
-}
-
-.card-plataforma dl {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2px;
-  margin: 0;
-}
-
-.card-plataforma dt {
-  font-size: 0.6rem;
-  color: var(--texto-fraco);
-  text-transform: uppercase;
-}
-
-.card-plataforma dd {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
 /* --- Colunas (feed / chat) --- */
@@ -547,22 +582,6 @@ a.item-usuario:hover {
 
 /* --- Automações --- */
 
-.automacoes {
-  grid-area: automacoes;
-  background: var(--card-bg);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 6px 10px;
-}
-
-.automacoes h3 {
-  margin: 0 0 4px;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--texto-fraco);
-}
-
 .lista--automacoes {
   list-style: none;
   margin: 0;
@@ -593,16 +612,10 @@ a.item-usuario:hover {
 .chip-automacao[data-ligado="false"] .bolinha { background: var(--vermelho); }
 .chip-automacao.chip-clicavel { cursor: pointer; }
 
-/* Rodapé: Checklist da live e Automações lado a lado (quebra se faltar espaço). */
-.faixa-rodape {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 24px;
-}
 
 /* Botão "Atualizar painel" no rodapé. */
 .atualizar-painel {
-  margin-left: auto;
+  margin-top: 12px;
   display: flex;
   align-items: center;
   gap: 8px;
