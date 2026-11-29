@@ -599,3 +599,24 @@ a.item-usuario:hover {
   flex-wrap: wrap;
   gap: 6px 24px;
 }
+
+/* Botão "Atualizar painel" no rodapé. */
+.atualizar-painel {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+}
+.botao-atualizar {
+  background: transparent;
+  color: var(--texto-fraco);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.botao-atualizar:hover { color: inherit; }
+.botao-atualizar:disabled { opacity: 0.6; cursor: default; }
+.atualizar-status { color: var(--texto-fraco); }

@@ -719,3 +719,21 @@ configurarEnvioChat();
 configurarDivisoriaResizavel();
 configurarAbasFeed();
 conectar();
+
+// Botão "Atualizar painel" (rodapé): baixa a versão nova do GitHub e copia por
+// cima, sem mexer em data/ (ver kakazim_panel/atualizador.py).
+document.getElementById('botao-atualizar-painel')?.addEventListener('click', async (evento) => {
+  const botao = evento.currentTarget;
+  const status = document.getElementById('atualizar-status');
+  botao.disabled = true;
+  status.textContent = 'Baixando...';
+  try {
+    const resposta = await fetch('/api/painel/atualizar', { method: 'POST' });
+    const corpo = await resposta.json();
+    status.textContent = corpo.mensagem || 'Pronto.';
+  } catch (erro) {
+    status.textContent = `Falhou: ${erro.message || erro}`;
+  } finally {
+    botao.disabled = false;
+  }
+});
