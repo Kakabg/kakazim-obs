@@ -9,44 +9,45 @@
   <div class="painel">
     <section class="stats">
       <article class="card card--combo">
-        <div class="indicador-discord" id="indicador-discord" data-mutado="desconhecido">
-          <span class="bolinha"></span>
-          <span class="rotulo">Discord</span>
-        </div>
-
+        <div class="plataformas">
         <div class="card-plataforma card-plataforma--kick" id="card-kick">
-          <header>
-            <span class="plataforma-icone plataforma-icone--kick" aria-hidden="true"></span>
-            <h2>Kick</h2>
-            <span class="sync-status" data-estado="desconhecido" title="Estado da sincronização com a Kick">
-              <span class="sync-bolinha"></span>
-              <span class="sync-texto">sem dados</span>
-            </span>
-            <span class="ao-vivo" data-ao-vivo="false">AO VIVO</span>
-          </header>
-          <dl>
-            <div><dt>Viewers</dt><dd data-campo="viewers">—</dd></div>
-            <div><dt>Seguidores</dt><dd data-campo="seguidores">—</dd></div>
-            <div><dt>Inscritos</dt><dd data-campo="inscritos">—</dd></div>
-          </dl>
+          <span class="plataforma-icone plataforma-icone--kick" aria-hidden="true"></span>
+          <h2>Kick</h2>
+          <span class="ao-vivo" data-ao-vivo="false">AO VIVO</span>
+          <span class="numeros">
+            <span title="Viewers">👁 <b data-campo="viewers">—</b></span>
+            <span title="Seguidores">❤ <b data-campo="seguidores">—</b></span>
+            <span title="Inscritos">⭐ <b data-campo="inscritos">—</b></span>
+          </span>
+          <span class="sync-status" data-estado="desconhecido" title="sem dados">
+            <span class="sync-bolinha"></span>
+            <span class="sync-texto">sem dados</span>
+          </span>
+        </div>
+        <div class="card-plataforma card-plataforma--twitch" id="card-twitch">
+          <span class="plataforma-icone plataforma-icone--twitch" aria-hidden="true"></span>
+          <h2>Twitch</h2>
+          <span class="ao-vivo" data-ao-vivo="false">AO VIVO</span>
+          <span class="numeros">
+            <span title="Viewers">👁 <b data-campo="viewers">—</b></span>
+            <span title="Seguidores">❤ <b data-campo="seguidores">—</b></span>
+            <span title="Inscritos">⭐ <b data-campo="inscritos">—</b></span>
+          </span>
+          <span class="sync-status" data-estado="desconhecido" title="sem dados">
+            <span class="sync-bolinha"></span>
+            <span class="sync-texto">sem dados</span>
+          </span>
+        </div>
         </div>
 
-        <div class="card-plataforma card-plataforma--twitch" id="card-twitch">
-          <header>
-            <span class="plataforma-icone plataforma-icone--twitch" aria-hidden="true"></span>
-            <h2>Twitch</h2>
-            <span class="sync-status" data-estado="desconhecido" title="Estado da sincronização com a Twitch">
-              <span class="sync-bolinha"></span>
-              <span class="sync-texto">sem dados</span>
-            </span>
-            <span class="ao-vivo" data-ao-vivo="false">AO VIVO</span>
-          </header>
-          <dl>
-            <div><dt>Viewers</dt><dd data-campo="viewers">—</dd></div>
-            <div><dt>Seguidores</dt><dd data-campo="seguidores">—</dd></div>
-            <div><dt>Inscritos</dt><dd data-campo="inscritos">—</dd></div>
-          </dl>
-        </div>
+        <!-- Engrenagem: cinza = tudo certo, vermelha = algo do checklist fora.
+             Clique abre a janelinha com checklist, automações e atualizar. -->
+        <button type="button" class="botao-engrenagem" id="botao-engrenagem" data-alerta="false" title="Configurações" aria-haspopup="dialog" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37 1 .608 2.296.07 2.572-1.065z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
       </article>
     </section>
 
@@ -84,22 +85,20 @@
       <ul class="lista lista--feed" id="lista-subs" role="tabpanel" aria-labelledby="aba-subs" hidden></ul>
     </section>
 
-    <section class="automacoes">
-      <div class="faixa-rodape">
-        <div>
-          <h3>Checklist da live</h3>
-          <ul class="lista lista--automacoes" id="lista-checklist"></ul>
-        </div>
-        <div>
-          <h3>Automações</h3>
-          <ul class="lista lista--automacoes" id="lista-automacoes"></ul>
-        </div>
-        <div class="atualizar-painel">
-          <button type="button" class="botao-atualizar" id="botao-atualizar-painel">⬇️ Atualizar painel</button>
-          <span class="atualizar-status" id="atualizar-status"></span>
-        </div>
+    <div class="config-popup" id="config-popup" role="dialog" aria-label="Configurações" hidden>
+      <div class="config-cabecalho">
+        <h3>Configurações</h3>
+        <button type="button" class="config-fechar" id="config-fechar" aria-label="Fechar">✕</button>
       </div>
-    </section>
+      <h4>Checklist da live</h4>
+      <ul class="lista lista--automacoes" id="lista-checklist"></ul>
+      <h4>Automações</h4>
+      <ul class="lista lista--automacoes" id="lista-automacoes"></ul>
+      <div class="atualizar-painel">
+        <button type="button" class="botao-atualizar" id="botao-atualizar-painel">⬇️ Atualizar painel</button>
+        <span class="atualizar-status" id="atualizar-status"></span>
+      </div>
+    </div>
   </div>
 
   <script src="app.js"></script>
