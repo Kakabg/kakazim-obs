@@ -25,7 +25,7 @@ if _DIRETORIO_SCRIPT not in sys.path:
 
 import obspython as obs  # noqa: E402  (precisa vir depois do sys.path.insert)
 
-from kakazim_panel import config, hub, store  # noqa: E402
+from kakazim_panel import atualizador, config, hub, store  # noqa: E402
 from kakazim_panel.http_server import ServidorHttp  # noqa: E402
 from kakazim_panel.kick import oauth_pessoal as kick_oauth_pessoal  # noqa: E402
 from kakazim_panel.twitch import device_auth_pessoal as twitch_device_auth_pessoal  # noqa: E402
@@ -126,6 +126,18 @@ def _autorizar_twitch_pessoal_chat(props, prop):
     return True
 
 
+def _atualizar_painel(props, prop):
+    """Botão "Atualizar painel" - baixa numa thread (callback de botão roda na
+    thread principal do OBS, nada de rede aqui). O resultado sai no log de
+    Scripts; o mesmo botão existe no próprio painel (rodapé)."""
+
+    def _rodar():
+        print(f"[Atualizar] {atualizador.atualizar()['mensagem']}")
+
+    threading.Thread(target=_rodar, daemon=True, name="atualizar-painel").start()
+    return True
+
+
 def script_properties():
     props = obs.obs_properties_create()
     porta_atual = config.obter("porta") or config.PADROES["porta"]
@@ -207,6 +219,7 @@ def script_properties():
     obs.obs_property_button_set_url(botao_painel, f"http://localhost:{porta_atual}")
 
     obs.obs_properties_add_button(props, "reiniciar", "🔄 Reiniciar conexões (após mudar credenciais)", _reiniciar_conexoes)
+    obs.obs_properties_add_button(props, "atualizar_painel", "⬇️ Atualizar painel (baixa a versão nova)", _atualizar_painel)
 
     return props
 

@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import config, hub, store, streamelements, subs
+from . import atualizador, config, hub, store, streamelements, subs
 from .kick import chat as kick_chat
 from .kick import oauth_pessoal as kick_oauth_pessoal
 from .twitch import chat_pessoal as twitch_chat_pessoal
@@ -129,6 +129,8 @@ class Handler(BaseHTTPRequestHandler):
             self._repetir_atividade()
         elif caminho == "/api/atividades/repetir-ultimo-sub-follow":
             self._repetir_ultimo_sub_follow()
+        elif caminho == "/api/painel/atualizar":
+            self._responder_json(atualizador.atualizar())
         elif caminho == "/api/checklist/aceitar-microfone":
             hub.aceitar_microfone_atual()
             self._responder_json({"ok": True})
