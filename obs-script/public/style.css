@@ -109,24 +109,23 @@ body {
   overflow: hidden;
 }
 
-/* Topo compacto: uma linha por plataforma (Kick em cima, Twitch embaixo). */
+/* Topo numa linha só: Kick e Twitch lado a lado, letra grande (pedido do
+   Caíque - enxerga melhor assim). Nome, AO VIVO e números ficam juntos. */
 .plataformas {
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
 }
 
 .card-plataforma {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 8px;
-  border-left: 3px solid var(--linha);
+  gap: 8px;
+  padding: 6px 12px;
+  border-left: 4px solid var(--linha);
   white-space: nowrap;
 }
-
-.card-plataforma + .card-plataforma { border-top: 1px solid var(--border); }
 
 .card-plataforma--kick { --linha: var(--kick); }
 .card-plataforma--twitch { --linha: var(--twitch); }
@@ -134,8 +133,8 @@ body {
 .numeros {
   display: flex;
   gap: 10px;
-  margin-left: auto;
-  font-size: 0.8rem;
+  margin-left: 2px;
+  font-size: 1.3rem;
   color: var(--texto-fraco);
 }
 
@@ -223,8 +222,8 @@ body {
 .sync-status .sync-texto { display: none; }
 
 .sync-status .sync-bolinha {
-  width: 7px;
-  height: 7px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: var(--texto-fraco);
   flex-shrink: 0;
@@ -239,14 +238,14 @@ body {
 
 .card-plataforma h2 {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 1.3rem;
 }
 
 /* Ícone de marca de verdade (Tabler Icons, mesma técnica de mask-image do
    .icone-plataforma-mini acima) - sem fundo/círculo, só a cor da marca. */
 .plataforma-icone {
-  width: 18px;
-  height: 18px;
+  width: 26px;
+  height: 26px;
   display: inline-flex;
   -webkit-mask-size: contain;
   mask-size: contain;
@@ -268,7 +267,7 @@ body {
 }
 
 .ao-vivo {
-  font-size: 0.6rem;
+  font-size: 0.85rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   padding: 1px 5px;
@@ -277,6 +276,10 @@ body {
   background: transparent;
   border: 1px solid var(--border);
 }
+
+/* Topo numa linha só: o selo AO VIVO só aparece quando está ao vivo
+   (economiza espaço pra letra grande caber). */
+.card-plataforma .ao-vivo[data-ao-vivo="false"] { display: none; }
 
 .ao-vivo[data-ao-vivo="true"] {
   color: #fff;
