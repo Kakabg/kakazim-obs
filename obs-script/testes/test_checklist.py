@@ -37,8 +37,10 @@ class TestChecklist(unittest.TestCase):
         m = item(self.avaliar([mic(), mic("Webcam")]), "microfone")
         self.assertEqual(m["texto"], "2 microfones na cena")
 
-    def test_sem_microfone_na_cena(self):
-        self.assertEqual(item(self.avaliar([mic(ativo=False)]), "microfone")["texto"], "Sem microfone na cena")
+    def test_sem_microfone_na_cena_nao_e_erro(self):
+        m = item(self.avaliar([mic(ativo=False)]), "microfone")
+        self.assertEqual(m["texto"], "Cena sem microfone")
+        self.assertIsNone(m["ok"])
 
     def test_mudo(self):
         self.assertEqual(item(self.avaliar([mic(mudo=True)]), "microfone")["texto"], "Microfone no mudo")
@@ -68,7 +70,12 @@ class TestMicrofoneEscolhido(unittest.TestCase):
         self.assertEqual(m["texto"], "Quadcast")
 
     def test_outro_microfone_na_cena(self):
-        self.assertEqual(self.mic([mic("Webcam", "W"), mic("Quadcast", "Q", ativo=False)])["texto"], "Quadcast fora da cena")
+        self.assertEqual(self.mic([mic("Webcam", "W"), mic("Quadcast", "Q", ativo=False)])["texto"], "Microfone errado")
+
+    def test_cena_sem_microfone_com_escolhido(self):
+        m = self.mic([mic("Webcam", "W", ativo=False), mic("Quadcast", "Q", ativo=False)])
+        self.assertEqual(m["texto"], "Cena sem microfone")
+        self.assertIsNone(m["ok"])
 
     def test_dois_ligados(self):
         self.assertEqual(self.mic([mic("Quadcast", "Q"), mic("Webcam", "W")])["texto"], "Outro microfone ligado")
