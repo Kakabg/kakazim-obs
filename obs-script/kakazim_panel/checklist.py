@@ -17,7 +17,7 @@ import time
 LIMITE_SEM_DADOS_MS = 3 * 60 * 1000
 
 
-def _microfone(fontes, conhecidos):
+def _microfone(fontes, conhecidos, escolhido=None):
     if fontes is None:
         return {"chave": "microfone", "ok": None, "texto": "Microfone: lendo o OBS...", "dica": ""}
 
@@ -31,6 +31,25 @@ def _microfone(fontes, conhecidos):
         }
 
     no_ar = [f for f in fontes if f.get("ativo")]
+
+    # Microfone escolhido na engrenagem: tem que ser ELE na cena.
+    if escolhido and escolhido.get("nome"):
+        nome = escolhido["nome"]
+        mic = next((f for f in fontes if f.get("nome") == nome and not f.get("global")), None)
+        if mic is None:
+            return {"chave": "microfone", "ok": False, "texto": f"{nome} sumiu", "dica": f'A fonte "{nome}" não existe mais no OBS. Escolha o microfone de novo na engrenagem.'}
+        if not mic.get("ativo"):
+            return {"chave": "microfone", "ok": False, "texto": f"{nome} fora da cena", "dica": f'A cena que está no ar não tem o "{nome}".'}
+        outros = [f for f in no_ar if f is not mic]
+        if outros:
+            nomes = ", ".join(f.get("nome") or "?" for f in outros)
+            return {"chave": "microfone", "ok": False, "texto": "Outro microfone ligado", "dica": f'Além do "{nome}", está ligado: {nomes}. Dá eco ou voz dobrada.'}
+        if mic.get("mudo"):
+            return {"chave": "microfone", "ok": False, "texto": f"{nome} no mudo", "dica": f'A fonte "{nome}" está no mudo.'}
+        if escolhido.get("aparelho") and mic.get("aparelho") and mic["aparelho"] != escolhido["aparelho"]:
+            return {"chave": "microfone", "ok": False, "texto": f"{nome} trocou de aparelho", "dica": f'A fonte "{nome}" está usando outro aparelho. Escolha o microfone de novo na engrenagem se foi de propósito.'}
+        return {"chave": "microfone", "ok": True, "texto": nome, "dica": f'Usando o microfone escolhido: "{nome}".'}
+
     if not no_ar:
         return {
             "chave": "microfone",
@@ -75,10 +94,10 @@ def _conexao(chave, nome, atualizado_em, agora_ms):
     }
 
 
-def avaliar(fontes, conhecidos, estado, bot_ok_em, agora_ms=None):
+def avaliar(fontes, conhecidos, estado, bot_ok_em, agora_ms=None, escolhido=None):
     """Itens do checklist. `estado` = hub._estado (twitch/kick); `bot_ok_em` = última resposta do kakazim-bot (ms)."""
     agora_ms = agora_ms if agora_ms is not None else int(time.time() * 1000)
-    itens = [_microfone(fontes, conhecidos)]
+    itens = [_microfone(fontes, conhecidos, escolhido)]
     if bot_ok_em is None:
         itens.append({"chave": "bot", "ok": None, "texto": "Bot", "dica": "Ainda sem resposta do kakazim-bot."})
     else:

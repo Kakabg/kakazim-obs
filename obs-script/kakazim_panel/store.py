@@ -80,6 +80,9 @@ _ESTADO_PADRAO = {
     # microfone na primeira vez em que foi vista - nome da fonte -> device_id.
     # Serve pra avisar se o Windows trocou o microfone de uma fonte.
     "microfones": {},
+    # Microfone escolhido na engrenagem do painel: {"nome", "aparelho"} ou
+    # None. Com ele, o checklist só fica verde se ESSA fonte estiver na cena.
+    "microfone_escolhido": None,
 }
 
 _lock = threading.Lock()
@@ -252,6 +255,17 @@ def lembrar_microfones(novos):
                 mudou = True
         if mudou:
             _salvar()
+
+
+def buscar_microfone_escolhido():
+    with _lock:
+        return _obter_estado().get("microfone_escolhido")
+
+
+def definir_microfone_escolhido(escolhido):
+    with _lock:
+        _obter_estado()["microfone_escolhido"] = escolhido
+        _salvar()
 
 
 def esquecer_microfones():

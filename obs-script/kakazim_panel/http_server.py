@@ -131,6 +131,8 @@ class Handler(BaseHTTPRequestHandler):
             self._repetir_ultimo_sub_follow()
         elif caminho == "/api/painel/atualizar":
             self._responder_json(atualizador.atualizar())
+        elif caminho == "/api/checklist/microfone":
+            self._escolher_microfone()
         elif caminho == "/api/checklist/aceitar-microfone":
             hub.aceitar_microfone_atual()
             self._responder_json({"ok": True})
@@ -434,6 +436,16 @@ class Handler(BaseHTTPRequestHandler):
         self._responder_json({"ok": True})
 
     # --- helpers de resposta ---
+
+    def _escolher_microfone(self):
+        tamanho = int(self.headers.get("Content-Length", 0) or 0)
+        try:
+            corpo = json.loads(self.rfile.read(tamanho) or b"{}") if tamanho else {}
+            hub.escolher_microfone((corpo.get("nome") or "").strip())
+        except (ValueError, json.JSONDecodeError) as erro:
+            self._responder_json({"erro": str(erro)}, status=400)
+            return
+        self._responder_json({"ok": True})
 
     def _responder_json(self, dados, status=200, cabecalhos_extra=None):
         corpo = json.dumps(dados, ensure_ascii=False).encode("utf-8")
