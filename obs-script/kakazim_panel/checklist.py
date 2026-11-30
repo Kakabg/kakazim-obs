@@ -18,62 +18,49 @@ LIMITE_SEM_DADOS_MS = 3 * 60 * 1000
 
 
 def _cena_sem_microfone():
-    # Cena sem nenhum microfone (ex: ABERTURA, ENCERRAMENTO) é de propósito:
+    # Cena sem microfone ligado (ex: ABERTURA, ENCERRAMENTO) é de propósito:
     # não acusa erro, fica cinza.
-    return {"chave": "microfone", "ok": None, "texto": "Cena sem microfone", "dica": "A cena no ar não tem microfone. Tudo bem se for de propósito (abertura, encerramento)."}
+    return {"chave": "microfone", "ok": None, "texto": "Cena sem microfone", "dica": "Nenhum microfone ligado nesta cena. Tudo bem se for de propósito (abertura, encerramento)."}
+
+
+def _nome(fonte):
+    return "Mic/Aux global" if fonte.get("global") else (fonte.get("nome") or "?")
 
 
 def _microfone(fontes, conhecidos, escolhido=None):
+    """Regra combinada com o Caíque: só acusa (vermelho) quando tem OUTRO
+    microfone ligado além do escolhido. Mudo e cena sem microfone não acusam.
+    "Ligado" = na cena no ar (ou o Mic/Aux global) e fora do mudo."""
     if fontes is None:
         return {"chave": "microfone", "ok": None, "texto": "Microfone: lendo o OBS...", "dica": ""}
 
-    globais = [f for f in fontes if f.get("global")]
-    if globais:
-        return {
-            "chave": "microfone",
-            "ok": False,
-            "texto": "Mic global ligado",
-            "dica": "Desligue o Mic/Aux em Configurações > Áudio: ele vaza em todas as cenas.",
-        }
+    ligados = [f for f in fontes if (f.get("ativo") or f.get("global")) and not f.get("mudo")]
 
-    no_ar = [f for f in fontes if f.get("ativo")]
-
-    # Microfone escolhido na engrenagem: tem que ser ELE na cena.
     if escolhido and escolhido.get("nome"):
         nome = escolhido["nome"]
         mic = next((f for f in fontes if f.get("nome") == nome and not f.get("global")), None)
-        if mic is None:
-            return {"chave": "microfone", "ok": False, "texto": f"{nome} sumiu", "dica": f'A fonte "{nome}" não existe mais no OBS. Escolha o microfone de novo na engrenagem.'}
-        if not no_ar:
-            return _cena_sem_microfone()
-        if not mic.get("ativo"):
-            nomes = ", ".join(f.get("nome") or "?" for f in no_ar)
-            return {"chave": "microfone", "ok": False, "texto": "Microfone errado", "dica": f'A cena no ar está usando {nomes}, não o "{nome}".'}
-        outros = [f for f in no_ar if f is not mic]
+        outros = [f for f in ligados if f is not mic]
         if outros:
-            nomes = ", ".join(f.get("nome") or "?" for f in outros)
-            return {"chave": "microfone", "ok": False, "texto": "Outro microfone ligado", "dica": f'Além do "{nome}", está ligado: {nomes}. Dá eco ou voz dobrada.'}
-        if mic.get("mudo"):
-            return {"chave": "microfone", "ok": False, "texto": f"{nome} no mudo", "dica": f'A fonte "{nome}" está no mudo.'}
+            nomes = ", ".join(_nome(f) for f in outros)
+            return {"chave": "microfone", "ok": False, "texto": "Outro microfone ligado", "dica": f'Além do "{nome}", está ligado: {nomes}.'}
+        if mic is None:
+            return {"chave": "microfone", "ok": None, "texto": f"{nome} não encontrado", "dica": f'A fonte "{nome}" não existe mais no OBS. Escolha de novo na engrenagem.'}
+        if not mic.get("ativo"):
+            return _cena_sem_microfone()
         if escolhido.get("aparelho") and mic.get("aparelho") and mic["aparelho"] != escolhido["aparelho"]:
-            return {"chave": "microfone", "ok": False, "texto": f"{nome} trocou de aparelho", "dica": f'A fonte "{nome}" está usando outro aparelho. Escolha o microfone de novo na engrenagem se foi de propósito.'}
-        return {"chave": "microfone", "ok": True, "texto": nome, "dica": f'Usando o microfone escolhido: "{nome}".'}
+            return {"chave": "microfone", "ok": False, "texto": "Outro microfone ligado", "dica": f'A fonte "{nome}" está usando outro aparelho (o Windows pode ter trocado). Se foi de propósito, escolha de novo na engrenagem.'}
+        return {"chave": "microfone", "ok": True, "texto": nome, "dica": f'Usando "{nome}"' + (" (no mudo)." if mic.get("mudo") else ".")}
 
+    # Sem microfone escolhido: só acusa dois ao mesmo tempo ou o global.
+    if len(ligados) > 1:
+        nomes = ", ".join(_nome(f) for f in ligados)
+        return {"chave": "microfone", "ok": False, "texto": "2 microfones ligados", "dica": f"Ligados ao mesmo tempo: {nomes}. Dá eco ou voz dobrada."}
+    if ligados and ligados[0].get("global"):
+        return {"chave": "microfone", "ok": False, "texto": "Mic global ligado", "dica": "Desligue o Mic/Aux em Configurações > Áudio: ele vaza em todas as cenas."}
+    no_ar = [f for f in fontes if f.get("ativo") and not f.get("global")]
     if not no_ar:
         return _cena_sem_microfone()
-    if len(no_ar) > 1:
-        nomes = ", ".join(f.get("nome") or "?" for f in no_ar)
-        return {
-            "chave": "microfone",
-            "ok": False,
-            "texto": "2 microfones na cena",
-            "dica": f"Mais de um microfone ligado ao mesmo tempo ({nomes}): dá eco ou voz dobrada.",
-        }
-
     mic = no_ar[0]
-    if mic.get("mudo"):
-        return {"chave": "microfone", "ok": False, "texto": "Microfone no mudo", "dica": f'A fonte "{mic.get("nome")}" está no mudo.'}
-
     esperado = conhecidos.get(mic.get("nome"))
     if esperado and mic.get("aparelho") and mic.get("aparelho") != esperado:
         return {
@@ -82,7 +69,6 @@ def _microfone(fontes, conhecidos, escolhido=None):
             "texto": "Microfone trocou de aparelho",
             "dica": f'A fonte "{mic.get("nome")}" está usando outro aparelho. Se foi de propósito, clique para aceitar o novo.',
         }
-
     return {"chave": "microfone", "ok": True, "texto": "Microfone", "dica": f'Usando a fonte "{mic.get("nome")}".'}
 
 
