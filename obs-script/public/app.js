@@ -445,6 +445,7 @@ function renderizarSnapshot(estado) {
 
   for (const [nome, dados] of Object.entries(estado.automacoes)) atualizarAutomacao(nome, dados);
   atualizarChecklist(estado.checklist);
+  atualizarMicrofones(estado.microfones);
 }
 
 // Backend Python (script de OBS) usa SSE em vez de WebSocket - servidor HTTP
@@ -465,6 +466,7 @@ function conectar() {
     else if (mensagem.tipo === 'chat') adicionarChat(mensagem.item);
     else if (mensagem.tipo === 'automacao') atualizarAutomacao(mensagem.nome, mensagem.dados);
     else if (mensagem.tipo === 'checklist') atualizarChecklist(mensagem.itens);
+    else if (mensagem.tipo === 'microfones') atualizarMicrofones(mensagem.dados);
   });
 
   // EventSource já tenta reconectar sozinho, mas de forma menos previsível -
@@ -771,3 +773,36 @@ document.getElementById('botao-atualizar-painel')?.addEventListener('click', asy
     if (evento.key === 'Escape') abrir(false);
   });
 })();
+
+// Engrenagem > "Microfone certo": lista as fontes de microfone do OBS. Com um
+// escolhido, o checklist só fica verde se for ELE na cena que está no ar.
+function atualizarMicrofones(dados) {
+  const seletor = document.getElementById('microfone-escolhido');
+  if (!seletor || !dados) return;
+  const lista = [...(dados.lista || [])];
+  if (dados.escolhido && !lista.includes(dados.escolhido)) lista.push(dados.escolhido);
+  seletor.innerHTML = '';
+  const automatico = document.createElement('option');
+  automatico.value = '';
+  automatico.textContent = 'Qualquer um (automático)';
+  seletor.appendChild(automatico);
+  for (const nome of lista) {
+    const opcao = document.createElement('option');
+    opcao.value = nome;
+    opcao.textContent = nome;
+    seletor.appendChild(opcao);
+  }
+  seletor.value = dados.escolhido || '';
+}
+
+document.getElementById('microfone-escolhido')?.addEventListener('change', async (evento) => {
+  const resposta = await fetch('/api/checklist/microfone', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ nome: evento.target.value }),
+  });
+  if (!resposta.ok) {
+    const corpo = await resposta.json().catch(() => ({}));
+    alert(corpo.erro || 'Não consegui salvar o microfone.');
+  }
+});

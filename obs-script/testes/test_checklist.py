@@ -56,5 +56,30 @@ class TestChecklist(unittest.TestCase):
         self.assertIsNone(item(self.avaliar([mic()], bot=None), "bot")["ok"])
 
 
+class TestMicrofoneEscolhido(unittest.TestCase):
+    ESC = {"nome": "Quadcast", "aparelho": "Q"}
+
+    def mic(self, fontes):
+        return item(checklist.avaliar(fontes, {}, {}, AGORA, agora_ms=AGORA, escolhido=self.ESC), "microfone")
+
+    def test_quadcast_na_cena(self):
+        m = self.mic([mic("Quadcast", "Q"), mic("Webcam", "W", ativo=False)])
+        self.assertTrue(m["ok"])
+        self.assertEqual(m["texto"], "Quadcast")
+
+    def test_outro_microfone_na_cena(self):
+        self.assertEqual(self.mic([mic("Webcam", "W"), mic("Quadcast", "Q", ativo=False)])["texto"], "Quadcast fora da cena")
+
+    def test_dois_ligados(self):
+        self.assertEqual(self.mic([mic("Quadcast", "Q"), mic("Webcam", "W")])["texto"], "Outro microfone ligado")
+
+    def test_mudo_e_aparelho(self):
+        self.assertEqual(self.mic([mic("Quadcast", "Q", mudo=True)])["texto"], "Quadcast no mudo")
+        self.assertEqual(self.mic([mic("Quadcast", "X")])["texto"], "Quadcast trocou de aparelho")
+
+    def test_fonte_sumiu(self):
+        self.assertEqual(self.mic([mic("Webcam", "W")])["texto"], "Quadcast sumiu")
+
+
 if __name__ == "__main__":
     unittest.main()

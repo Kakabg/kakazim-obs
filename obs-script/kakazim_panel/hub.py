@@ -67,6 +67,9 @@ _estado = {
     # Checklist antes da live (ver checklist.py) - recalculado a cada leitura
     # das fontes de áudio do OBS e a cada resposta do kakazim-bot.
     "checklist": [],
+    # Microfones do OBS (nomes) e o escolhido na engrenagem - pra lista de
+    # escolha da janelinha de Configurações.
+    "microfones": {"lista": [], "escolhido": None},
 }
 
 # Última leitura das fontes de áudio (None = ainda não leu) e última
@@ -513,10 +516,33 @@ def aceitar_microfone_atual():
         atualizar_fontes_audio(_fontes_audio)
 
 
+def escolher_microfone(nome):
+    """Engrenagem > "Microfone certo". Guarda o nome e o aparelho atual da
+    fonte; nome vazio volta ao modo automático (qualquer microfone)."""
+    if not nome:
+        store.definir_microfone_escolhido(None)
+    else:
+        fonte = next((f for f in (_fontes_audio or []) if f.get("nome") == nome and not f.get("global")), None)
+        if fonte is None:
+            raise ValueError(f'Microfone "{nome}" não encontrado no OBS.')
+        store.definir_microfone_escolhido({"nome": nome, "aparelho": fonte.get("aparelho")})
+    _recalcular_checklist()
+
+
 def _recalcular_checklist():
     with _lock:
         estado = {"twitch": dict(_estado["twitch"]), "kick": dict(_estado["kick"])}
-    itens = checklist.avaliar(_fontes_audio, store.buscar_microfones_conhecidos(), estado, _bot_ok_em)
+    escolhido = store.buscar_microfone_escolhido()
+    itens = checklist.avaliar(_fontes_audio, store.buscar_microfones_conhecidos(), estado, _bot_ok_em, escolhido=escolhido)
+    microfones = {
+        "lista": sorted({f["nome"] for f in (_fontes_audio or []) if f.get("nome") and not f.get("global")}),
+        "escolhido": (escolhido or {}).get("nome"),
+    }
+    with _lock:
+        mudou_microfones = microfones != _estado["microfones"]
+        _estado["microfones"] = microfones
+    if mudou_microfones:
+        _transmitir({"tipo": "microfones", "dados": microfones})
     with _lock:
         if itens == _estado["checklist"]:
             return

@@ -636,3 +636,31 @@ a.item-usuario:hover {
 .botao-atualizar:hover { color: inherit; }
 .botao-atualizar:disabled { opacity: 0.6; cursor: default; }
 .atualizar-status { color: var(--texto-fraco); }
+
+/* Engrenagem > "Microfone certo". */
+.microfone-certo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: var(--texto-fraco);
+}
+.microfone-certo select {
+  flex: 1;
+  background: var(--bg);
+  color: var(--texto);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 6px;
+  font-size: 0.85rem;
+}
+
+/* Letra maior dentro da janelinha da engrenagem (mais fácil de ler). */
+.config-popup { width: min(420px, calc(100vw - 24px)); }
+.config-popup .chip-automacao { font-size: 1rem; }
+.config-popup .config-cabecalho h3 { font-size: 1.05rem; }
+.config-popup h4 { font-size: 0.8rem; }
+.config-popup .microfone-certo { font-size: 0.95rem; }
+.config-popup .microfone-certo select { font-size: 1rem; }
+.config-popup .botao-atualizar { font-size: 0.9rem; }
