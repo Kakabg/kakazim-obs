@@ -17,6 +17,12 @@ import time
 LIMITE_SEM_DADOS_MS = 3 * 60 * 1000
 
 
+def _cena_sem_microfone():
+    # Cena sem nenhum microfone (ex: ABERTURA, ENCERRAMENTO) é de propósito:
+    # não acusa erro, fica cinza.
+    return {"chave": "microfone", "ok": None, "texto": "Cena sem microfone", "dica": "A cena no ar não tem microfone. Tudo bem se for de propósito (abertura, encerramento)."}
+
+
 def _microfone(fontes, conhecidos, escolhido=None):
     if fontes is None:
         return {"chave": "microfone", "ok": None, "texto": "Microfone: lendo o OBS...", "dica": ""}
@@ -38,8 +44,11 @@ def _microfone(fontes, conhecidos, escolhido=None):
         mic = next((f for f in fontes if f.get("nome") == nome and not f.get("global")), None)
         if mic is None:
             return {"chave": "microfone", "ok": False, "texto": f"{nome} sumiu", "dica": f'A fonte "{nome}" não existe mais no OBS. Escolha o microfone de novo na engrenagem.'}
+        if not no_ar:
+            return _cena_sem_microfone()
         if not mic.get("ativo"):
-            return {"chave": "microfone", "ok": False, "texto": f"{nome} fora da cena", "dica": f'A cena que está no ar não tem o "{nome}".'}
+            nomes = ", ".join(f.get("nome") or "?" for f in no_ar)
+            return {"chave": "microfone", "ok": False, "texto": "Microfone errado", "dica": f'A cena no ar está usando {nomes}, não o "{nome}".'}
         outros = [f for f in no_ar if f is not mic]
         if outros:
             nomes = ", ".join(f.get("nome") or "?" for f in outros)
@@ -51,12 +60,7 @@ def _microfone(fontes, conhecidos, escolhido=None):
         return {"chave": "microfone", "ok": True, "texto": nome, "dica": f'Usando o microfone escolhido: "{nome}".'}
 
     if not no_ar:
-        return {
-            "chave": "microfone",
-            "ok": False,
-            "texto": "Sem microfone na cena",
-            "dica": "A cena que está no ar não tem nenhuma fonte de microfone.",
-        }
+        return _cena_sem_microfone()
     if len(no_ar) > 1:
         nomes = ", ".join(f.get("nome") or "?" for f in no_ar)
         return {
