@@ -29,21 +29,23 @@ class TestChecklist(unittest.TestCase):
         self.assertIsNone(item(self.avaliar(None), "microfone")["ok"])
 
     def test_mic_global_ligado(self):
-        m = item(self.avaliar([mic(), mic("Mic/Aux", global_=True)]), "microfone")
+        m = item(self.avaliar([mic(ativo=False), mic("Mic/Aux", global_=True)]), "microfone")
         self.assertFalse(m["ok"])
         self.assertEqual(m["texto"], "Mic global ligado")
 
     def test_dois_microfones_na_cena(self):
-        m = item(self.avaliar([mic(), mic("Webcam")]), "microfone")
-        self.assertEqual(m["texto"], "2 microfones na cena")
+        self.assertEqual(item(self.avaliar([mic(), mic("Webcam")]), "microfone")["texto"], "2 microfones ligados")
+
+    def test_segundo_microfone_no_mudo_nao_conta(self):
+        self.assertTrue(item(self.avaliar([mic(), mic("Webcam", mudo=True)]), "microfone")["ok"])
 
     def test_sem_microfone_na_cena_nao_e_erro(self):
         m = item(self.avaliar([mic(ativo=False)]), "microfone")
         self.assertEqual(m["texto"], "Cena sem microfone")
         self.assertIsNone(m["ok"])
 
-    def test_mudo(self):
-        self.assertEqual(item(self.avaliar([mic(mudo=True)]), "microfone")["texto"], "Microfone no mudo")
+    def test_mudo_nao_acusa(self):
+        self.assertNotEqual(item(self.avaliar([mic(mudo=True)]), "microfone")["ok"], False)
 
     def test_trocou_de_aparelho(self):
         m = item(self.avaliar([mic(aparelho="B")], {"Mic": "A"}), "microfone")
@@ -69,24 +71,28 @@ class TestMicrofoneEscolhido(unittest.TestCase):
         self.assertTrue(m["ok"])
         self.assertEqual(m["texto"], "Quadcast")
 
-    def test_outro_microfone_na_cena(self):
-        self.assertEqual(self.mic([mic("Webcam", "W"), mic("Quadcast", "Q", ativo=False)])["texto"], "Microfone errado")
+    def test_quadcast_no_mudo_nao_acusa(self):
+        self.assertTrue(self.mic([mic("Quadcast", "Q", mudo=True)])["ok"])
 
-    def test_cena_sem_microfone_com_escolhido(self):
+    def test_outro_microfone_no_lugar(self):
+        self.assertEqual(self.mic([mic("Webcam", "W"), mic("Quadcast", "Q", ativo=False)])["texto"], "Outro microfone ligado")
+
+    def test_outro_junto(self):
+        self.assertFalse(self.mic([mic("Quadcast", "Q"), mic("Webcam", "W")])["ok"])
+
+    def test_outro_no_mudo_nao_conta(self):
+        self.assertTrue(self.mic([mic("Quadcast", "Q"), mic("Webcam", "W", mudo=True)])["ok"])
+
+    def test_global_conta_como_outro(self):
+        self.assertFalse(self.mic([mic("Quadcast", "Q"), mic("Mic/Aux", "G", ativo=False, global_=True)])["ok"])
+
+    def test_trocou_de_aparelho_conta_como_outro(self):
+        self.assertEqual(self.mic([mic("Quadcast", "X")])["texto"], "Outro microfone ligado")
+
+    def test_cena_sem_microfone(self):
         m = self.mic([mic("Webcam", "W", ativo=False), mic("Quadcast", "Q", ativo=False)])
         self.assertEqual(m["texto"], "Cena sem microfone")
         self.assertIsNone(m["ok"])
-
-    def test_dois_ligados(self):
-        self.assertEqual(self.mic([mic("Quadcast", "Q"), mic("Webcam", "W")])["texto"], "Outro microfone ligado")
-
-    def test_mudo_e_aparelho(self):
-        self.assertEqual(self.mic([mic("Quadcast", "Q", mudo=True)])["texto"], "Quadcast no mudo")
-        self.assertEqual(self.mic([mic("Quadcast", "X")])["texto"], "Quadcast trocou de aparelho")
-
-    def test_fonte_sumiu(self):
-        self.assertEqual(self.mic([mic("Webcam", "W")])["texto"], "Quadcast sumiu")
-
 
 if __name__ == "__main__":
     unittest.main()
