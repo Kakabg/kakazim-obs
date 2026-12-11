@@ -118,8 +118,14 @@ def _atualizar_stats(plataforma, parcial):
     _transmitir({"tipo": "stats", "plataforma": plataforma, "dados": copia})
 
 
+# Hora real do evento quando ele chega repetido pelo relay (ex: sub que
+# aconteceu com o OBS fechado) - sem isso, apareceria como "agora".
+_contexto_evento = threading.local()
+
+
 def _registrar_atividade(item):
-    completo = {"id": str(uuid.uuid4()), "timestamp": int(time.time() * 1000), **item}
+    quando = getattr(_contexto_evento, "timestamp", None) or int(time.time() * 1000)
+    completo = {"id": str(uuid.uuid4()), "timestamp": quando, **item}
     store.adicionar_atividade(completo)
     with _lock:
         _estado["atividades"] = store.listar_atividades_recentes(TAMANHO_SNAPSHOT_HISTORICO)
@@ -163,7 +169,47 @@ def obter_estado():
 
 # --- Twitch ---
 
+# Sub, resub e follow da Twitch chegam por dois caminhos: direto da Twitch
+# (EventSub, só com o OBS aberto) e pelo relay do kakazim-bot (que guarda o
+# que aconteceu com o OBS fechado). O mesmo evento visto pelos dois dentro
+# dessa janela só entra uma vez na Atividade recente.
+_TIPOS_TWITCH_DUPLICAVEIS = ("channel.follow", "channel.subscribe", "channel.subscription.message")
+_JANELA_DUPLICADO_S = 30 * 60
+_eventos_twitch_vistos = {}
+
+
+def _ja_visto_twitch(tipo, evento):
+    if tipo not in _TIPOS_TWITCH_DUPLICAVEIS:
+        return False
+    usuario = evento.get("user_id") or evento.get("user_login") or evento.get("user_name")
+    if not usuario:
+        return False
+    agora = time.time()
+    chave = (tipo, str(usuario))
+    with _lock:
+        for velha in [c for c, em in _eventos_twitch_vistos.items() if agora - em > _JANELA_DUPLICADO_S]:
+            del _eventos_twitch_vistos[velha]
+        if chave in _eventos_twitch_vistos:
+            return True
+        _eventos_twitch_vistos[chave] = agora
+    return False
+
+
+def _tratar_evento_twitch_do_relay(tipo, evento, recebido_em):
+    """Evento da Twitch guardado pelo kakazim-bot (tipo sem o prefixo "twitch.")."""
+    if tipo not in _TIPOS_TWITCH_DUPLICAVEIS:
+        return
+    _contexto_evento.timestamp = recebido_em if isinstance(recebido_em, (int, float)) and recebido_em > 0 else None
+    try:
+        _tratar_evento_twitch(tipo, evento)
+    finally:
+        _contexto_evento.timestamp = None
+
+
 def _tratar_evento_twitch(tipo, evento):
+    if _ja_visto_twitch(tipo, evento):
+        return
+
     if tipo == "channel.follow":
         _registrar_atividade({"plataforma": "twitch", "tipo": "seguidor", "usuario": evento.get("user_name")})
         with _lock:
@@ -459,6 +505,8 @@ def _iniciar_kick():
         payload = evento.get("payload") or {}
         if isinstance(tipo, str) and tipo.startswith("streamelements."):
             _tratar_evento_streamelements(tipo, payload)
+        elif isinstance(tipo, str) and tipo.startswith("twitch."):
+            _tratar_evento_twitch_do_relay(tipo[len("twitch."):], payload, evento.get("recebidoEm"))
         elif isinstance(tipo, str) and tipo.startswith("livepix."):
             item = livepix.montar_atividade(tipo, payload)
             if item:
