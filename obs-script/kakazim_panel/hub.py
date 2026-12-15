@@ -8,7 +8,7 @@ import threading
 import time
 import uuid
 
-from . import checklist, config, discord_status, livepix, store
+from . import checklist, config, discord_status, livepix, store, subs
 from .automations.cs2_scene_switcher import MonitorCs2SceneSwitcher
 from .kick import stats as kick_stats
 from .kick.relay_client import ClienteRelayKick
@@ -223,6 +223,7 @@ def _tratar_evento_twitch(tipo, evento):
         _registrar_atividade(
             {"plataforma": "twitch", "tipo": "inscricao", "usuario": evento.get("user_name"), "detalhe": detalhe}
         )
+        subs.invalidar()
         with _lock:
             atual = _estado["twitch"]["inscritos"]
         if atual is not None:
@@ -386,7 +387,10 @@ def _iniciar_twitch():
 
     def atualizar_totais():
         seguidores = twitch_helix.buscar_total_seguidores()
-        inscritos = twitch_helix.buscar_total_inscritos()
+        # Mesmo número da aba Subs (lista oficial); se falhar, o total da Twitch.
+        inscritos = subs.total_oficial("twitch")
+        if inscritos is None:
+            inscritos = twitch_helix.buscar_total_inscritos()
         _atualizar_stats("twitch", {"seguidores": seguidores, "inscritos": inscritos})
 
     def verificar_anuncios_pendentes():
@@ -422,6 +426,7 @@ def _tratar_evento_kick(tipo, payload):
                 "detalhe": detalhe,
             }
         )
+        subs.invalidar()
         return
 
     if tipo == "channel.followed":
@@ -492,7 +497,13 @@ def _iniciar_kick():
         print("[Kick] Client ID/Secret/slug do canal não configurados - sem estatísticas (viewers/inscritos) da Kick.")
     else:
         def atualizar_stats_kick():
-            _atualizar_stats("kick", kick_stats.buscar_stats())
+            stats = kick_stats.buscar_stats()
+            # O número da API pública da Kick (token de app) vem 0; usa o
+            # oficial pedido como dono pelo kakazim-bot (ver subs.totais).
+            oficial = subs.total_oficial("kick")
+            if oficial is not None:
+                stats["inscritos"] = oficial
+            _atualizar_stats("kick", stats)
 
         _iniciar_loop_periodico(atualizar_stats_kick, INTERVALO_VIEWERS_S, "kick-stats")
 

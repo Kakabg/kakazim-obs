@@ -92,6 +92,28 @@ def montar_lista(subs_twitch, dados_bot):
     return itens
 
 
+def totais(subs_twitch, dados_bot, twitch_ok, bot_ok):
+    """Pura - número de subs "oficial" de cada plataforma, para o topo do
+    painel bater com a aba Subs. None = não deu pra saber (usa o antigo).
+    - Twitch: tamanho da lista oficial da Helix (o campo "total" da Twitch
+      chega atrasado/diferente da lista).
+    - Kick: total oficial pedido como dono pelo kakazim-bot; se vier menor
+      que a lista que o bot conhece (ou não vier), usa a lista."""
+    twitch = len(subs_twitch or []) if twitch_ok else None
+    kick = None
+    if bot_ok:
+        conhecidos = len((dados_bot or {}).get("kick") or [])
+        oficial = (dados_bot or {}).get("kickTotalOficial")
+        kick = max(oficial, conhecidos) if isinstance(oficial, int) and not isinstance(oficial, bool) else conhecidos
+    return {"twitch": twitch, "kick": kick}
+
+
+def invalidar():
+    """Chegou sub novo: a próxima leitura busca de novo em vez do cache."""
+    with _lock:
+        _cache["em"] = 0.0
+
+
 def buscar(forcar=False):
     with _lock:
         if not forcar and _cache["dados"] is not None and time.time() - _cache["em"] < CACHE_S:
@@ -99,18 +121,34 @@ def buscar(forcar=False):
 
     avisos = []
     subs_twitch, dados_bot = [], {}
+    twitch_ok = bot_ok = True
     try:
         subs_twitch = _subs_twitch_oficiais()
     except Exception as erro:  # noqa: BLE001 - qualquer falha vira aviso, não derruba a aba
+        twitch_ok = False
         avisos.append(f"Twitch: {erro}")
     try:
         dados_bot = _dados_do_bot()
     except Exception as erro:  # noqa: BLE001
+        bot_ok = False
         avisos.append(f"Kick/estimativas (kakazim-bot): {erro}")
 
-    dados = {"subs": montar_lista(subs_twitch, dados_bot), "avisos": avisos, "atualizadoEm": int(time.time() * 1000)}
+    dados = {
+        "subs": montar_lista(subs_twitch, dados_bot),
+        "totais": totais(subs_twitch, dados_bot, twitch_ok, bot_ok),
+        "avisos": avisos,
+        "atualizadoEm": int(time.time() * 1000),
+    }
     with _lock:
         # Falha total não fica 5 min no cache - a próxima abertura tenta de novo.
         if len(avisos) < 2:
             _cache["dados"], _cache["em"] = dados, time.time()
     return dados
+
+
+def total_oficial(plataforma):
+    """Para o topo do painel: número de subs da plataforma, ou None."""
+    try:
+        return (buscar().get("totais") or {}).get(plataforma)
+    except Exception:  # noqa: BLE001 - nunca derruba o polling de stats
+        return None
