@@ -24,6 +24,9 @@ CACHE_S = 5 * 60
 TIER_TWITCH = {"1000": "Tier 1", "2000": "Tier 2", "3000": "Tier 3"}
 
 _lock = threading.Lock()
+# Só uma busca por vez: o topo da Kick, o da Twitch e a aba Subs pedem juntos;
+# sem isso, o kakazim-bot recebia pedidos em paralelo (e a Kick estranhava).
+_busca_lock = threading.Lock()
 _cache = {"dados": None, "em": 0.0}
 
 
@@ -115,6 +118,11 @@ def invalidar():
 
 
 def buscar(forcar=False):
+    with _busca_lock:
+        return _buscar(forcar)
+
+
+def _buscar(forcar):
     with _lock:
         if not forcar and _cache["dados"] is not None and time.time() - _cache["em"] < CACHE_S:
             return _cache["dados"]
