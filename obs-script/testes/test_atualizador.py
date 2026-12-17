@@ -51,3 +51,23 @@ class TestAtualizador(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestVersaoDoZip(unittest.TestCase):
+    def _zip(self, comentario):
+        import io, zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr("kakazim-obs-main/obs-script/a.py", "x")
+            zf.comment = comentario
+        return buf.getvalue()
+
+    def test_le_o_commit_do_comentario(self):
+        from kakazim_panel import atualizador
+        sha = "a" * 40
+        self.assertEqual(atualizador.versao_do_zip(self._zip(sha.encode())), sha)
+
+    def test_comentario_estranho_vira_none(self):
+        from kakazim_panel import atualizador
+        self.assertIsNone(atualizador.versao_do_zip(self._zip(b"oi")))
+        self.assertIsNone(atualizador.versao_do_zip(b"nao e zip"))

@@ -21,7 +21,6 @@ from . import config
 from .http_util import USER_AGENT_PADRAO
 
 REPOSITORIO = "Kakabg/kakazim-obs"
-URL_COMMIT = f"https://api.github.com/repos/{REPOSITORIO}/commits/main"
 URL_ZIP = f"https://codeload.github.com/{REPOSITORIO}/zip/refs/heads/main"
 PASTA_NO_ZIP = "obs-script"
 PASTAS_PROTEGIDAS = {"data"}
@@ -87,6 +86,19 @@ def aplicar_zip(conteudo_zip, base):
     return copiados
 
 
+def versao_do_zip(conteudo_zip):
+    """O ZIP que o GitHub gera traz o commit (sha de 40 letras) no comentário
+    do arquivo. Assim não precisamos perguntar à API do GitHub, que tem
+    limite de 60 pedidos por hora por internet (e operadoras dividem o mesmo
+    endereço entre muitos clientes - dava "rate limit exceeded")."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(conteudo_zip)) as zf:
+            comentario = zf.comment.decode("ascii", "ignore").strip()
+    except zipfile.BadZipFile:
+        return None
+    return comentario if len(comentario) == 40 and all(c in "0123456789abcdef" for c in comentario) else None
+
+
 def atualizar():
     """Baixa e aplica a versão nova. Devolve {"atualizado": bool, "mensagem": str}."""
     if not _lock.acquire(blocking=False):
@@ -94,17 +106,18 @@ def atualizar():
     try:
         base = config.diretorio_base
         try:
-            mais_nova = _baixar(URL_COMMIT, accept="application/vnd.github.sha").decode("utf-8").strip()
+            conteudo = _baixar(URL_ZIP)
         except Exception as erro:  # noqa: BLE001
             return {"atualizado": False, "mensagem": f"Não consegui falar com o GitHub ({erro})."}
 
+        mais_nova = versao_do_zip(conteudo)
         if mais_nova and mais_nova == versao_instalada(base):
             return {"atualizado": False, "mensagem": "O painel já está na versão mais nova."}
 
         try:
-            copiados = aplicar_zip(_baixar(URL_ZIP), base)
+            copiados = aplicar_zip(conteudo, base)
         except Exception as erro:  # noqa: BLE001
-            return {"atualizado": False, "mensagem": f"Falha ao baixar ou copiar a versão nova ({erro})."}
+            return {"atualizado": False, "mensagem": f"Falha ao copiar a versão nova ({erro})."}
         if copiados == 0:
             return {"atualizado": False, "mensagem": "O arquivo baixado veio vazio. Nada foi mudado."}
 
@@ -112,7 +125,7 @@ def atualizar():
             arquivo = _arquivo_versao(base)
             arquivo.parent.mkdir(parents=True, exist_ok=True)
             arquivo.write_text(mais_nova, encoding="utf-8")
-        print(f"[Atualizar] Painel atualizado ({copiados} arquivos, versão {mais_nova[:7]}).")
+        print(f"[Atualizar] Painel atualizado ({copiados} arquivos, versão {(mais_nova or '?')[:7]}).")
         return {"atualizado": True, "mensagem": "Painel atualizado! Feche e abra o OBS para usar a versão nova."}
     finally:
         _lock.release()
