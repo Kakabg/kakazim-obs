@@ -122,6 +122,18 @@ def _renovar_token(refresh_token):
             dados_form={"grant_type": "refresh_token", "refresh_token": refresh_token, "client_id": CLIENT_ID},
         )
     except ErroHttp as erro:
+        if erro.status in (400, 401):
+            # Refresh token recusado: no app público (Device Code) da Twitch ele
+            # VENCE depois de ~30 dias sem uso. Apaga o token salvo (o painel
+            # volta a mostrar "não autorizada") e explica o que fazer.
+            store.salvar_token_twitch_chat_pessoal(
+                access_token=None, refresh_token=None, expires_at=None, user_id=None, login=None
+            )
+            raise RuntimeError(
+                "A autorização da sua conta pessoal da Twitch (chat do painel) venceu - isso acontece depois de "
+                'uns 30 dias sem usar. Autorize de novo: no OBS, Ferramentas > Scripts > kakazim_obs > botão '
+                '"Autorizar minha conta Twitch (pessoal, pra chat)".'
+            ) from erro
         raise RuntimeError(f"Falha ao renovar token pessoal da Twitch ({erro.status}): {erro.corpo}") from erro
 
     tokens_atuais = store.buscar_token_twitch_chat_pessoal()
