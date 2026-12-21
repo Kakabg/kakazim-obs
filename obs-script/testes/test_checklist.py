@@ -96,3 +96,13 @@ class TestMicrofoneEscolhido(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestChecklistChatPessoal(unittest.TestCase):
+    def test_chat_desautorizado_fica_vermelho_mesmo_com_dados(self):
+        agora = 1_000_000
+        estado = {"twitch": {"atualizadoEm": agora}, "kick": {"atualizadoEm": agora}}
+        itens = {i["chave"]: i for i in checklist.avaliar([], {}, estado, agora, agora_ms=agora, chat_ok={"twitch": True, "kick": False})}
+        self.assertTrue(itens["twitch"]["ok"])
+        self.assertFalse(itens["kick"]["ok"])
+        self.assertIn("Autorizar minha conta Kick", itens["kick"]["dica"])

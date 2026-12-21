@@ -72,7 +72,17 @@ def _microfone(fontes, conhecidos, escolhido=None):
     return {"chave": "microfone", "ok": True, "texto": "Microfone", "dica": f'Usando a fonte "{mic.get("nome")}".'}
 
 
-def _conexao(chave, nome, atualizado_em, agora_ms):
+def _conexao(chave, nome, atualizado_em, agora_ms, chat_ok=True):
+    if atualizado_em is not None and agora_ms - atualizado_em <= LIMITE_SEM_DADOS_MS and chat_ok is False:
+        # Os números chegam (verde antes), mas o chat do painel não manda
+        # mensagem: a autorização pessoal venceu. Mostra para resolver ANTES da live.
+        return {
+            "chave": chave,
+            "ok": False,
+            "texto": f"{nome}: chat",
+            "dica": f'O chat do painel na {nome} está desautorizado. No OBS: Ferramentas > Scripts > kakazim_obs > '
+            f'"Autorizar minha conta {nome} (pessoal, pra chat)".',
+        }
     if atualizado_em is None:
         return {"chave": chave, "ok": None, "texto": nome, "dica": f"Ainda sem dados da {nome}."}
     ok = agora_ms - atualizado_em <= LIMITE_SEM_DADOS_MS
@@ -84,7 +94,7 @@ def _conexao(chave, nome, atualizado_em, agora_ms):
     }
 
 
-def avaliar(fontes, conhecidos, estado, bot_ok_em, agora_ms=None, escolhido=None):
+def avaliar(fontes, conhecidos, estado, bot_ok_em, agora_ms=None, escolhido=None, chat_ok=None):
     """Itens do checklist. `estado` = hub._estado (twitch/kick); `bot_ok_em` = última resposta do kakazim-bot (ms)."""
     agora_ms = agora_ms if agora_ms is not None else int(time.time() * 1000)
     itens = [_microfone(fontes, conhecidos, escolhido)]
@@ -93,6 +103,7 @@ def avaliar(fontes, conhecidos, estado, bot_ok_em, agora_ms=None, escolhido=None
     else:
         ok = agora_ms - bot_ok_em <= 60 * 1000
         itens.append({"chave": "bot", "ok": ok, "texto": "Bot", "dica": "Kakazim-bot respondendo." if ok else "O kakazim-bot não responde há mais de 1 minuto."})
-    itens.append(_conexao("twitch", "Twitch", (estado.get("twitch") or {}).get("atualizadoEm"), agora_ms))
-    itens.append(_conexao("kick", "Kick", (estado.get("kick") or {}).get("atualizadoEm"), agora_ms))
+    chat_ok = chat_ok or {}
+    itens.append(_conexao("twitch", "Twitch", (estado.get("twitch") or {}).get("atualizadoEm"), agora_ms, chat_ok.get("twitch", True)))
+    itens.append(_conexao("kick", "Kick", (estado.get("kick") or {}).get("atualizadoEm"), agora_ms, chat_ok.get("kick", True)))
     return itens
