@@ -61,6 +61,17 @@ def _renovar_token(refresh_token):
     try:
         token = requisitar(url, method="POST", dados_json={"refresh_token": refresh_token})
     except ErroHttp as erro:
+        corpo = str(erro.corpo or "")
+        if erro.status in (400, 401) or "invalid_grant" in corpo or "(401)" in corpo or "(400)" in corpo:
+            # A Kick recusou o refresh token (venceu ou foi revogado). Apaga o
+            # token salvo (o painel volta a "não autorizada") e explica o que fazer.
+            store.salvar_token_kick_chat_pessoal(
+                access_token=None, refresh_token=None, expires_at=None, user_id=None, nome=None
+            )
+            raise RuntimeError(
+                "A autorização da sua conta pessoal da Kick (chat do painel) venceu. Autorize de novo: no OBS, "
+                'Ferramentas > Scripts > kakazim_obs > botão "Autorizar minha conta Kick (pessoal, pra chat)".'
+            ) from erro
         raise RuntimeError(
             f"Falha ao renovar token pessoal da Kick via kakazim-bot ({erro.status}): {erro.corpo}."
         ) from erro
