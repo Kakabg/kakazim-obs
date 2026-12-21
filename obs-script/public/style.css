@@ -210,6 +210,11 @@ body {
 
 /* --- Indicador de sincronização por plataforma (no header de cada card) --- */
 
+/* Bolinha de sincronização escondida no topo (o Caíque achou confusa): a
+   engrenagem já fica vermelha quando Twitch/Kick param de atualizar
+   (checklist). O app.js continua calculando o estado. */
+.card-plataforma .sync-status { display: none; }
+
 .sync-status {
   display: inline-flex;
   align-items: center;
