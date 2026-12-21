@@ -588,11 +588,21 @@ def escolher_microfone(nome):
     _recalcular_checklist()
 
 
+def _chat_pessoal_ok():
+    """Chat do painel (contas pessoais) autorizado? Import tardio: módulos leves, sem rede."""
+    from .kick import oauth_pessoal as kick_pessoal
+    from .twitch import device_auth_pessoal as twitch_pessoal
+
+    return {"twitch": twitch_pessoal.autorizada(), "kick": kick_pessoal.autorizada()}
+
+
 def _recalcular_checklist():
     with _lock:
         estado = {"twitch": dict(_estado["twitch"]), "kick": dict(_estado["kick"])}
     escolhido = store.buscar_microfone_escolhido()
-    itens = checklist.avaliar(_fontes_audio, store.buscar_microfones_conhecidos(), estado, _bot_ok_em, escolhido=escolhido)
+    itens = checklist.avaliar(
+        _fontes_audio, store.buscar_microfones_conhecidos(), estado, _bot_ok_em, escolhido=escolhido, chat_ok=_chat_pessoal_ok()
+    )
     microfones = {
         "lista": sorted({f["nome"] for f in (_fontes_audio or []) if f.get("nome") and not f.get("global")}),
         "escolhido": (escolhido or {}).get("nome"),
@@ -656,6 +666,27 @@ def _hidratar_historico():
         _estado["chat"] = store.listar_chat_recentes(TAMANHO_SNAPSHOT_HISTORICO)
 
 
+# A cada 6h renova os logins PESSOAIS do chat do painel (Twitch e Kick), só
+# se já estiverem perto de vencer. Mantém o refresh token "em uso" (o da
+# Twitch, em app público, vence depois de ~30 dias parado) e, se a plataforma
+# recusar, o token é apagado e o checklist fica vermelho antes da live.
+INTERVALO_MANTER_CHAT_PESSOAL_S = 6 * 60 * 60
+
+
+def _manter_chat_pessoal_vivo():
+    from .kick import oauth_pessoal as kick_pessoal
+    from .twitch import device_auth_pessoal as twitch_pessoal
+
+    for nome, modulo in (("Twitch", twitch_pessoal), ("Kick", kick_pessoal)):
+        if not modulo.autorizada():
+            continue
+        try:
+            modulo.obter_access_token_valido()
+        except Exception as erro:  # noqa: BLE001 - um não derruba o outro
+            print(f"[Chat pessoal {nome}] {erro}")
+    _recalcular_checklist()
+
+
 def iniciar():
     _parar_geral.clear()
     _hidratar_historico()
@@ -663,6 +694,7 @@ def iniciar():
     _iniciar_kick()
     _iniciar_automacoes()
     _iniciar_manutencao()
+    _iniciar_loop_periodico(_manter_chat_pessoal_vivo, INTERVALO_MANTER_CHAT_PESSOAL_S, "chat-pessoal")
 
 
 def parar():
