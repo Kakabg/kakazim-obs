@@ -138,6 +138,19 @@ body {
   color: var(--texto-fraco);
 }
 
+/* Subs e seguidores pela metade, um em cima do outro (pedido do Caíque);
+   viewers continua no tamanho normal. */
+.numeros {
+  align-items: center;
+}
+
+.numeros-pilha {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.65rem;
+  line-height: 1.15;
+}
+
 .numeros b {
   color: var(--texto);
   font-variant-numeric: tabular-nums;
