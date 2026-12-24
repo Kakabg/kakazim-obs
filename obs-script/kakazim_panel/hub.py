@@ -584,7 +584,7 @@ def escolher_microfone(nome):
         fonte = next((f for f in (_fontes_audio or []) if f.get("nome") == nome and not f.get("global")), None)
         if fonte is None:
             raise ValueError(f'Microfone "{nome}" não encontrado no OBS.')
-        store.definir_microfone_escolhido({"nome": nome, "aparelho": fonte.get("aparelho")})
+        store.definir_microfone_escolhido({"nome": nome, "aparelho": fonte.get("aparelho"), "aparelhoNome": fonte.get("aparelhoNome")})
     _recalcular_checklist()
 
 
@@ -596,10 +596,29 @@ def _chat_pessoal_ok():
     return {"twitch": twitch_pessoal.autorizada(), "kick": kick_pessoal.autorizada()}
 
 
+def _atualizar_codigo_do_microfone(escolhido):
+    """Mesmo microfone com código novo do Windows: grava o código novo (e,
+    num escolhido antigo sem nome, aprende o nome do aparelho)."""
+    if not escolhido or not escolhido.get("nome"):
+        return escolhido
+    mic = next((f for f in (_fontes_audio or []) if f.get("nome") == escolhido["nome"] and not f.get("global")), None)
+    if mic is None:
+        return escolhido
+    novo = dict(escolhido)
+    if not novo.get("aparelhoNome") and mic.get("aparelho") == novo.get("aparelho") and mic.get("aparelhoNome"):
+        novo["aparelhoNome"] = mic["aparelhoNome"]
+    elif checklist.mesmo_aparelho_com_codigo_novo(novo, mic):
+        novo["aparelho"] = mic["aparelho"]
+    if novo != escolhido:
+        store.definir_microfone_escolhido(novo)
+    return novo
+
+
 def _recalcular_checklist():
     with _lock:
         estado = {"twitch": dict(_estado["twitch"]), "kick": dict(_estado["kick"])}
     escolhido = store.buscar_microfone_escolhido()
+    escolhido = _atualizar_codigo_do_microfone(escolhido)
     itens = checklist.avaliar(
         _fontes_audio, store.buscar_microfones_conhecidos(), estado, _bot_ok_em, escolhido=escolhido, chat_ok=_chat_pessoal_ok()
     )

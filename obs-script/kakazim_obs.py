@@ -250,6 +250,35 @@ def script_update(settings):
         _servidor_http.iniciar()
 
 
+# Nome do aparelho (ex.: "Microfone (HyperX QuadCast S)") por código do
+# Windows. O código muda quando o Windows reconhece o USB de novo (ex.: depois
+# de atualizar a BIOS); o nome não. Cache para não listar os aparelhos toda vez.
+_nomes_aparelho = {}
+
+
+def _nome_do_aparelho(fonte, aparelho):
+    if not aparelho:
+        return None
+    if aparelho in _nomes_aparelho:
+        return _nomes_aparelho[aparelho]
+    nome = None
+    try:
+        props = obs.obs_source_properties(fonte)
+    except Exception:  # noqa: BLE001 - sem nome, o painel só compara o código (como antes)
+        return None
+    try:
+        prop = obs.obs_properties_get(props, "device_id")
+        if prop is not None:
+            for i in range(obs.obs_property_list_item_count(prop)):
+                if obs.obs_property_list_item_string(prop, i) == aparelho:
+                    nome = obs.obs_property_list_item_name(prop, i)
+                    break
+    finally:
+        obs.obs_properties_destroy(props)
+    _nomes_aparelho[aparelho] = nome
+    return nome
+
+
 def _dados_microfone(fonte, global_):
     configuracao = obs.obs_source_get_settings(fonte)
     try:
@@ -259,6 +288,7 @@ def _dados_microfone(fonte, global_):
     return {
         "nome": obs.obs_source_get_name(fonte),
         "aparelho": aparelho,
+        "aparelhoNome": _nome_do_aparelho(fonte, aparelho),
         "mudo": bool(obs.obs_source_muted(fonte)),
         "ativo": bool(obs.obs_source_active(fonte)) and bool(obs.obs_source_enabled(fonte)),
         "global": global_,
