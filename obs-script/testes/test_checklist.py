@@ -106,3 +106,18 @@ class TestChecklistChatPessoal(unittest.TestCase):
         self.assertTrue(itens["twitch"]["ok"])
         self.assertFalse(itens["kick"]["ok"])
         self.assertIn("Autorizar minha conta Kick", itens["kick"]["dica"])
+
+
+class TestMicrofoneCodigoNovo(unittest.TestCase):
+    def _fontes(self, aparelho, nome_aparelho):
+        return [{"nome": "Quadcast", "aparelho": aparelho, "aparelhoNome": nome_aparelho, "mudo": False, "ativo": True, "global": False}]
+
+    def test_mesmo_nome_codigo_novo_fica_verde(self):
+        escolhido = {"nome": "Quadcast", "aparelho": "{velho}", "aparelhoNome": "Microfone (HyperX QuadCast S)"}
+        itens = checklist.avaliar(self._fontes("{novo}", "Microfone (HyperX QuadCast S)"), {}, {}, None, escolhido=escolhido)
+        self.assertTrue(itens[0]["ok"])
+
+    def test_outro_aparelho_de_verdade_continua_avisando(self):
+        escolhido = {"nome": "Quadcast", "aparelho": "{velho}", "aparelhoNome": "Microfone (HyperX QuadCast S)"}
+        itens = checklist.avaliar(self._fontes("{novo}", "Microfone (Logitech BRIO)"), {}, {}, None, escolhido=escolhido)
+        self.assertFalse(itens[0]["ok"])

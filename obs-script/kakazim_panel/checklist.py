@@ -17,6 +17,17 @@ import time
 LIMITE_SEM_DADOS_MS = 3 * 60 * 1000
 
 
+def mesmo_aparelho_com_codigo_novo(escolhido, mic):
+    """O Windows trocou só o código do aparelho (ex.: depois de atualizar a
+    BIOS), mas é o mesmo microfone: o nome do aparelho continua igual."""
+    if not escolhido or not mic:
+        return False
+    return (
+        bool(escolhido.get("aparelho")) and bool(mic.get("aparelho")) and mic["aparelho"] != escolhido["aparelho"]
+        and bool(escolhido.get("aparelhoNome")) and escolhido.get("aparelhoNome") == mic.get("aparelhoNome")
+    )
+
+
 def _cena_sem_microfone():
     # Cena sem microfone ligado (ex: ABERTURA, ENCERRAMENTO) é de propósito:
     # não acusa erro, fica cinza.
@@ -47,6 +58,8 @@ def _microfone(fontes, conhecidos, escolhido=None):
             return {"chave": "microfone", "ok": None, "texto": f"{nome} não encontrado", "dica": f'A fonte "{nome}" não existe mais no OBS. Escolha de novo na engrenagem.'}
         if not mic.get("ativo"):
             return _cena_sem_microfone()
+        if mesmo_aparelho_com_codigo_novo(escolhido, mic):
+            return {"chave": "microfone", "ok": True, "texto": nome, "dica": f'Usando "{nome}"' + (" (no mudo)." if mic.get("mudo") else ".")}
         if escolhido.get("aparelho") and mic.get("aparelho") and mic["aparelho"] != escolhido["aparelho"]:
             return {"chave": "microfone", "ok": False, "texto": "Outro microfone ligado", "dica": f'A fonte "{nome}" está usando outro aparelho (o Windows pode ter trocado). Se foi de propósito, escolha de novo na engrenagem.'}
         return {"chave": "microfone", "ok": True, "texto": nome, "dica": f'Usando "{nome}"' + (" (no mudo)." if mic.get("mudo") else ".")}
